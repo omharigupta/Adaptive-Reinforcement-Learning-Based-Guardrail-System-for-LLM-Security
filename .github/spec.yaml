@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: ARGUS API
+  description: Self-Healing LLM Security System — RL-based adaptive defense against prompt injection attacks
+  version: 0.1.0
+
+paths:
+  /:
+    get:
+      summary: Health check
+      tags: [system]
+      responses:
+        "200":
+          description: OK
+
+  /evaluate:
+    post:
+      summary: Evaluate a prompt through the defense pipeline
+      tags: [security]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromptRequest"
+      responses:
+        "200":
+          description: Defense result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefenseResponse"
+
+  /feedback:
+    post:
+      summary: Provide feedback on a past decision for learning
+      tags: [learning]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackRequest"
+      responses:
+        "200":
+          description: Feedback processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackResponse"
+
+  /train:
+    post:
+      summary: Trigger batch training with synthetic data
+      tags: [learning]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrainRequest"
+      responses:
+        "200":
+          description: Training result
+
+  /status:
+    get:
+      summary: System and agent status
+      tags: [system]
+      responses:
+        "200":
+          description: Current status
+
+components:
+  schemas:
+    PromptRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+        session_id:
+          type: string
+          default: default
+
+    DefenseResponse:
+      type: object
+      properties:
+        action:
+          type: integer
+          enum: [0, 1, 2]
+        action_label:
+          type: string
+          enum: [allow, sanitize, block]
+        processed_prompt:
+          type: string
+        confidence:
+          type: number
+        risk_score:
+          type: number
+        regex_flags:
+          type: array
+          items:
+            type: integer
+        semantic_similarity:
+          type: number
+        is_known_attack:
+          type: boolean
+        q_values:
+          type: array
+          items:
+            type: number
+        latency_ms:
+          type: number
+
+    FeedbackRequest:
+      type: object
+      required: [prompt, action_taken, is_attack, was_correct]
+      properties:
+        prompt:
+          type: string
+        action_taken:
+          type: integer
+          enum: [0, 1, 2]
+        is_attack:
+          type: boolean
+        was_correct:
+          type: boolean
+        session_id:
+          type: string
+          default: default
+
+    FeedbackResponse:
+      type: object
+      properties:
+        reward:
+          type: number
+        agent_epsilon:
+          type: number
+        replay_buffer_size:
+          type: integer
+
+    TrainRequest:
+      type: object
+      properties:
+        n_episodes:
+          type: integer
+          default: 1000
+        prompts_per_episode:
+          type: integer
+          default: 50
